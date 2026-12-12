@@ -111,11 +111,17 @@ def test_cache_identity_preserves_file_boundaries(analysis, tmp_path):
 
 
 def test_relocating_the_same_named_inputs_reuses_cache(analysis, tmp_path):
-    first = csv_file(tmp_path / "first", "report.csv", 1)
+    first = csv_file(tmp_path / "region=west" / "value=99", "report.csv", 1)
     relocated = csv_file(tmp_path / "other", "report.csv", 1)
-    assert analysis["compute_files_hash"]([first]) == analysis["compute_files_hash"](
-        [relocated]
-    )
+    scope = analysis["main"].__globals__
+    scope["CACHE_DIR"] = str(tmp_path / "cache")
+    for path in (first, relocated):
+        with analysis["open_analysis_cache"]([path]) as (con, _):
+            # Hive-style directories must neither add region nor replace value.
+            assert con.execute("SELECT * FROM report").fetchall() == [(1,)]
+        scope["load_files"] = lambda *_: pytest.fail(
+            "relocating an unchanged file should reuse the cache"
+        )
 
 
 @pytest.mark.skipif(os.name == "nt", reason="POSIX surrogateescaped filenames")

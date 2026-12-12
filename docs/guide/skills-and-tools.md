@@ -59,9 +59,10 @@ for the additional dependencies. Legacy `.xls` and CSV input do not require
 DuckDB extensions and can be analyzed offline with an empty extension cache.
 CSV paths passed to `--files` select individual files. For example, quote
 `'orders[1].csv'` in the shell to import that file even beside `orders1.csv`.
+Directory names such as `year=2025` do not add columns or override values
+in the CSV. Existing CSV caches are rebuilt on first use after this change.
 A missing input, unsupported file format, or CSV import failure stops the
-analysis without exporting partial results or caching that import. Older cache
-entries are rebuilt on demand.
+analysis without exporting partial results or caching that import.
 CSV input must be UTF-8, with or without a BOM. A CSV in another encoding, such
 as GBK from Excel on Chinese Windows, stops with a message that asks you to
 convert it, for example by saving it as "CSV UTF-8" in Excel.

@@ -59,8 +59,8 @@ def compute_files_hash(files: list[str]) -> str:
         hasher.update(name)
         extension = os.path.splitext(file_path)[1].lower()
         if extension == ".csv":
-            # Older generations may contain rows from a glob-matched neighbor.
-            hasher.update(b"literal-csv-path\0")
+            # Rebuild CSV caches that may contain values inferred from directories.
+            hasher.update(b"literal-csv-path-v2\0")
         elif extension == ".xls":
             # Rebuild legacy caches that might have dropped a mixed-type sheet.
             hasher.update(b"legacy-xls-v2\0")
@@ -403,7 +403,8 @@ def _load_csv(
     try:
         with _csv_source(file_path) as source:
             con.execute(
-                f"CREATE TABLE {_quote_identifier(table_name)} AS SELECT * FROM read_csv_auto(?)",
+                f"CREATE TABLE {_quote_identifier(table_name)} AS "
+                "SELECT * FROM read_csv_auto(?, hive_partitioning = false)",
                 [source],
             )
         table_map[alias] = table_name
