@@ -175,6 +175,12 @@ key-value pairs as a list, or CAST the keys to one plain type, such as
 `VARCHAR`. Two keys that would be written as the same JSON text also stop the
 export.
 
+DuckDB converts infinite dates and timestamps to Python's minimum or maximum
+date or datetime. JSON export rejects MAP keys at those limits, even finite
+ones, because two keys may already have merged. To keep both `infinity` and
+`9999-12-31`, cast the keys to text in SQL before fetching the result, e.g.
+`CAST(m AS MAP(VARCHAR, INTEGER))` for a map with integer values.
+
 ### Parameters
 
 | Parameter | Required | Description |

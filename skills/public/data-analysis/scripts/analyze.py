@@ -21,6 +21,7 @@ import uuid
 from collections import Counter
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
@@ -708,6 +709,14 @@ def _json_key(key: object, column: str) -> str:
     if key is None or isinstance(key, (bool, int, float)):
         # NaN and Infinity raise ValueError here, as they do for values.
         return json.dumps(key, allow_nan=False)
+    # DuckDB maps +/-infinity to the Python date or datetime limits. A
+    # finite key at the same limit may already have merged during fetchall().
+    if isinstance(key, date) and key in (key.min, key.max):
+        raise ValueError(
+            f"Ambiguous date or timestamp MAP key in column {column!r}: "
+            f"{key.isoformat()} can also represent infinity. "
+            "CAST the MAP keys to VARCHAR in SQL before exporting."
+        )
     return str(_json_value(key, column))
 
 

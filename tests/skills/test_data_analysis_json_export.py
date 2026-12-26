@@ -283,6 +283,7 @@ def _union_map(first, second, members):
 _DATE_VARCHAR = _union_map("DATE '2024-01-02'", "'2024-01-02'", "d DATE, s VARCHAR")
 _NS = "TIMESTAMP_NS '2024-01-01 00:00:00.00000000"
 _TIMETZ_MAP = "MAP([TIMETZ '12:00:00+01', TIMETZ '11:00:00+00'], [17, 23])"
+_DATE_MAP = "MAP([DATE 'infinity', DATE '9999-12-31'], [17, 23])"
 # DuckDB keeps both entries of each MAP; fetchall() merges or hides the pair.
 _LOSSY_MAPS = [
     _union_map("1.50::DECIMAL(8, 2)", "1.5::DOUBLE", "d DECIMAL(8, 2), f DOUBLE"),
@@ -336,6 +337,10 @@ def test_json_export_rejects_distinct_keys_with_the_same_json_text(
     [
         ("MAP {'k': 1::UNION(i INTEGER, s VARCHAR)}", {"k": 1}),
         (
+            f"CAST({_DATE_MAP} AS MAP(VARCHAR, INTEGER))",
+            {"infinity": 17, "9999-12-31": 23},
+        ),
+        (
             f"map_entries({_TIMETZ_MAP})",
             [{"key": "12:00:00+01:00", "value": 17}, {"key": "11:00:00+00:00", "value": 23}],
         ),
@@ -359,6 +364,20 @@ def test_json_export_keeps_maps_whose_entries_stay_distinct(
     "sql, error",
     [
         ("SELECT 1.0 / 0.0 AS ratio FROM input", "Out of range float values"),
+        (f"SELECT {_DATE_MAP} AS m FROM input", "Ambiguous date or timestamp MAP key"),
+        (
+            "SELECT MAP([DATE '-infinity', DATE '0001-01-01'], [17, 23]) AS m",
+            "Ambiguous date or timestamp MAP key",
+        ),
+        (
+            "SELECT [MAP([TIMESTAMP 'infinity', "
+            "TIMESTAMP '9999-12-31 23:59:59.999999'], [17, 23])] AS m",
+            "Ambiguous date or timestamp MAP key",
+        ),
+        (
+            "SELECT MAP([TIMESTAMP '-infinity', TIMESTAMP '0001-01-01'], [17, 23]) AS m",
+            "Ambiguous date or timestamp MAP key",
+        ),
         (
             "SELECT id * 1.00000000000000000001 AS ratio FROM input",
             "DECIMAL value 1.00000000000000000001 cannot be exported",
